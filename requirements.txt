@@ -3,4 +3,8 @@ python-dotenv
 ipykernel
 langchain_groq
 # langchain_openai
-
+langchain-google-genai
+langchain-community
+faiss-cpu
+pypdf
+-e.
