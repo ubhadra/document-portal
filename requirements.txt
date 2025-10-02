@@ -8,3 +8,6 @@ langchain-community
 faiss-cpu
 pypdf
 -e.
+
+structlog
+PyMuPDF
