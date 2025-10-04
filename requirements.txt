@@ -1,13 +1,22 @@
 langchain
-python-dotenv
-ipykernel
-langchain_groq
-# langchain_openai
-langchain-google-genai
 langchain-community
-faiss-cpu
-pypdf
--e.
+langchain-core
 
-structlog
+langchain-groq
+langchain-google-genai
+
+faiss-cpu
+fastapi
+uvicorn
+python-dotenv
+python-multipart
 PyMuPDF
+structlog
+docx2txt
+ipykernel
+streamlit
+pytest
+pypdf
+cfn-lint
+-e .
+pydantic
