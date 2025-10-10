@@ -2,15 +2,14 @@ name: CI/CD to ECS Fargate
 
 on:
   workflow_run:
-    workflows: ["Run Unit Tests"]   # must match your ci.yml name
-    types:
-      - completed
+    workflows: ["Run Unit Tests"]
+    types: [completed]
 
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: documentportalpoc
   ECS_CLUSTER: document-portal-cluster-ub
-  ECS_SERVICE: documentportaltd-service-y5g2m8n5   # <-- your actual service name
+  ECS_SERVICE: documentportaltd-service-y5g2m8n5   # your actual service name
   ECS_TASK_DEFINITION: .github/workflows/task_definition.json
   CONTAINER_NAME: document-portal-container
 
@@ -33,16 +32,13 @@ jobs:
       image: ${{ steps.build-image.outputs.image }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
-
       - id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
-
       - id: build-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
@@ -60,16 +56,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # (Optional) sanity check to avoid 'service is MISSING' errors
-      - name: Validate ECS cluster and service exist
-        shell: bash
+      - name: Validate ECS cluster/service exist
         run: |
           aws ecs describe-services \
             --cluster "${{ env.ECS_CLUSTER }}" \
@@ -87,8 +80,9 @@ jobs:
       - name: Print Rendered Task
         run: cat ${{ steps.render-task.outputs.task-definition }}
 
+      # Use v1 here (v3 doesn't exist)
       - name: Deploy to ECS
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v3
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.render-task.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
