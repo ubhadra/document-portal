@@ -2,19 +2,17 @@ name: CI/CD to ECS Fargate
 
 on:
   workflow_run:
-    workflows: ["Run Unit Tests"]   # Match the name in your ci.yaml
+    workflows: ["Run Unit Tests"]   # must match your ci.yml name
     types:
       - completed
 
 env:
   AWS_REGION: us-east-1
-  # ECR details from your account
   ECR_REPOSITORY: documentportalpoc
-  # ECS details from your account
   ECS_CLUSTER: document-portal-cluster-ub
-  ECS_SERVICE: document-portal-service          # <- make sure your ECS service is named exactly this
+  ECS_SERVICE: documentportaltd-service-y5g2m8n5   # <-- your actual service name
   ECS_TASK_DEFINITION: .github/workflows/task_definition.json
-  CONTAINER_NAME: document-portal-container     # <- must match the container name inside your task def
+  CONTAINER_NAME: document-portal-container
 
 permissions:
   id-token: write
@@ -25,12 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     steps:
-      - name: CI passed on main branch
-        run: echo "CI passed on main branch, proceeding to build and deploy."
+      - run: echo "CI passed on main branch, proceeding to build and deploy."
 
-  # -------------------------------
-  # 1) Build & Push Docker Image
-  # -------------------------------
   build-and-push:
     name: Build & Push Docker Image
     needs: [check-status]
@@ -38,24 +32,19 @@ jobs:
     outputs:
       image: ${{ steps.build-image.outputs.image }}
     steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Login to Amazon ECR
-        id: login-ecr
+      - id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and Push Docker Image
-        id: build-image
+      - id: build-image
         env:
-          # Will resolve to: <AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
@@ -65,26 +54,30 @@ jobs:
           docker push $IMAGE_URI
           echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
 
-  # -------------------------------
-  # 2) Deploy to ECS
-  # -------------------------------
   deploy:
     name: Deploy to ECS Fargate
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Render Task Definition
-        id: render-task
+      # (Optional) sanity check to avoid 'service is MISSING' errors
+      - name: Validate ECS cluster and service exist
+        shell: bash
+        run: |
+          aws ecs describe-services \
+            --cluster "${{ env.ECS_CLUSTER }}" \
+            --services "${{ env.ECS_SERVICE }}" \
+            --region "${{ env.AWS_REGION }}" \
+            --query 'services[0].serviceName' --output text | grep -qx "${{ env.ECS_SERVICE }}"
+
+      - id: render-task
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
           task-definition: ${{ env.ECS_TASK_DEFINITION }}
@@ -95,12 +88,11 @@ jobs:
         run: cat ${{ steps.render-task.outputs.task-definition }}
 
       - name: Deploy to ECS
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v3
         with:
           task-definition: ${{ steps.render-task.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true
 
-      - name: Done!
-        run: echo "Deployed to ECS Fargate Successfully"
+      - run: echo "✅ Deployed to ECS Fargate Successfully"
