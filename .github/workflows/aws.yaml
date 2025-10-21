@@ -8,16 +8,16 @@ on:
 env:
   AWS_REGION: us-east-1
   AWS_DEFAULT_REGION: us-east-1
-  ECR_REPOSITORY: documentportalpoc         # <-- must exist, or we'll create it below
+  ECR_REPOSITORY: documentportalpoc
   ECS_CLUSTER: document-portal-cluster-ub
   ECS_SERVICE: documentportaltd-service-y5g2m8n5
   ECS_TASK_DEFINITION: .github/workflows/task_definition.json
   CONTAINER_NAME: document-portal-container
-  ECS_TASK_EXEC_ROLE_ARN: arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole-ub   # <-- YOUR REAL EXEC ROLE
+  ECS_TASK_EXEC_ROLE_ARN: arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole-ub
 
 permissions:
   contents: read
-  id-token: write   # not used with static keys, but fine if you switch to OIDC later
+  id-token: write
 
 jobs:
   check-status:
@@ -41,7 +41,6 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # Ensure ECR repo exists (safe if it already exists)
       - name: Ensure ECR repository exists
         run: |
           aws ecr describe-repositories --repository-names "${{ env.ECR_REPOSITORY }}" >/dev/null 2>&1 \
@@ -61,7 +60,6 @@ jobs:
           docker push $IMAGE_URI
           echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
 
-          
   deploy:
     name: Deploy to ECS Fargate
     needs: build-and-push
@@ -83,8 +81,23 @@ jobs:
             --region "${{ env.AWS_REGION }}" \
             --query 'services[0].serviceName' --output text | grep -qx "${{ env.ECS_SERVICE }}"
 
+      # ✅ Ensure CloudWatch Logs group exists (prevents ResourceInitializationError)
+      - name: Ensure CloudWatch log group exists
+        run: |
+          aws logs describe-log-groups \
+            --log-group-name-prefix "/ecs/documentportaltd" \
+            --region "${{ env.AWS_REGION }}" \
+            --query 'logGroups[?logGroupName==`/ecs/documentportaltd`].logGroupName' \
+            --output text \
+            || aws logs create-log-group \
+                 --log-group-name "/ecs/documentportaltd" \
+                 --region "${{ env.AWS_REGION }}"
+          aws logs put-retention-policy \
+            --log-group-name "/ecs/documentportaltd" \
+            --retention-in-days 14 \
+            --region "${{ env.AWS_REGION }}"
 
-      # 🔧 Patch the task definition to use the correct executionRoleArn BEFORE rendering
+      # Patch task-def to ensure the correct execution role
       - name: Patch task definition (executionRoleArn)
         run: |
           sudo apt-get update -y && sudo apt-get install -y jq
@@ -110,10 +123,10 @@ jobs:
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true
+        timeout-minutes: 30
 
       - run: echo "✅ Deployed to ECS Fargate Successfully"
 
-      # 🧪 If something still fails, dump the last events right here
       - name: Dump ECS service events on failure
         if: failure()
         run: |
