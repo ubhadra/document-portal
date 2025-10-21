@@ -61,6 +61,7 @@ jobs:
           docker push $IMAGE_URI
           echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
 
+          
   deploy:
     name: Deploy to ECS Fargate
     needs: build-and-push
@@ -81,6 +82,7 @@ jobs:
             --services "${{ env.ECS_SERVICE }}" \
             --region "${{ env.AWS_REGION }}" \
             --query 'services[0].serviceName' --output text | grep -qx "${{ env.ECS_SERVICE }}"
+
 
       # 🔧 Patch the task definition to use the correct executionRoleArn BEFORE rendering
       - name: Patch task definition (executionRoleArn)
