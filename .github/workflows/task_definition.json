@@ -5,10 +5,7 @@
   "cpu": "1024",
   "memory": "8192",
   "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole-ub",
-  "taskRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/document-portal-task-role",
-  "runtimePlatform": {
-    "operatingSystemFamily": "LINUX"
-  },
+  "runtimePlatform": { "operatingSystemFamily": "LINUX" },
   "containerDefinitions": [
     {
       "name": "document-portal-container",
@@ -16,23 +13,11 @@
       "essential": true,
       "cpu": 1024,
       "portMappings": [
-        {
-          "containerPort": 8080,
-          "hostPort": 8080,
-          "protocol": "tcp",
-          "name": "document-portal-container-8080-tcp",
-          "appProtocol": "http"
-        }
+        { "containerPort": 8080, "protocol": "tcp" }
       ],
       "environment": [
-        {
-          "name": "ENV",
-          "value": "production"
-        },
-        {
-          "name": "PORT",
-          "value": "8080"
-        }
+        { "name": "ENV", "value": "production" },
+        { "name": "PORT", "value": "8080" }
       ],
       "secrets": [
         {
