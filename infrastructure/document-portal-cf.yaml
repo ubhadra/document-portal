@@ -1,23 +1,54 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/awslabs/goformation/master/schema/cloudformation.schema.json
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Full ECS + ECR + VPC Infra for Document Portal with secrets and logging
+Description: Full ECS + ECR + VPC Infra for Document Portal (UB) with secrets and logging
 
 Parameters:
+  # Networking
   VpcCIDR:
     Type: String
     Default: 10.0.0.0/16
-
   Subnet1CIDR:
     Type: String
     Default: 10.0.1.0/24
-
   Subnet2CIDR:
     Type: String
     Default: 10.0.2.0/24
 
+  # Image
   ImageUrl:
     Type: String
-    Description: ECR Image URI to use for container
+    Description: ECR Image URI to use for container (e.g., <AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/documentportal:latest)
+
+  # Your AWS specifics (defaults set to your account/region/names)
+  AccountId:
+    Type: String
+    Default: '<AWS_ACCOUNT_ID>'
+  ClusterName:
+    Type: String
+    Default: document-portal-cluster-ub
+  ServiceName:
+    Type: String
+    Default: documentportaltd-service-y5g2m8n5
+  TaskFamily:
+    Type: String
+    Default: documentportaltd
+  ContainerName:
+    Type: String
+    Default: document-portal-container
+
+  # Secret names (we’ll build ARNs dynamically)
+  GroqSecretName:
+    Type: String
+    Default: GROQ_API_KEY
+  HfSecretName:
+    Type: String
+    Default: HF_TOKEN
+  GoogleSecretName:
+    Type: String
+    Default: GOOGLE_API_KEY
+  LangchainSecretName:
+    Type: String
+    Default: LANGCHAIN_API_KEY
 
 Resources:
 
@@ -34,17 +65,17 @@ Resources:
   MyVPC:
     Type: AWS::EC2::VPC
     Properties:
-      CidrBlock: !Ref VpcCIDR 
+      CidrBlock: !Ref VpcCIDR
       EnableDnsSupport: true
       EnableDnsHostnames: true
       Tags:
         - Key: Name
-          Value: ecs-vpc
+          Value: ecs-vpc-ub
 
   Subnet1:
     Type: AWS::EC2::Subnet
     Properties:
-      VpcId: !Ref MyVPC 
+      VpcId: !Ref MyVPC
       CidrBlock: !Ref Subnet1CIDR
       AvailabilityZone: !Select [0, !GetAZs '']
       MapPublicIpOnLaunch: true
@@ -97,17 +128,24 @@ Resources:
       SubnetId: !Ref Subnet2
       RouteTableId: !Ref RouteTable
 
+  ### Log Group (managed by CFN to avoid CreateLogGroup at runtime)
+  DocumentPortalLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /ecs/documentportal-ub
+      RetentionInDays: 14
+
   ### ECS Cluster
   ECSCluster:
     Type: AWS::ECS::Cluster
     Properties:
-      ClusterName: document-portal-cluster
+      ClusterName: !Ref ClusterName
 
   ### ECS Execution Role with Secrets + Logs
   ECSExecutionRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: ecsTaskExecutionRole
+      RoleName: ecsTaskExecutionRole-ub
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -116,7 +154,7 @@ Resources:
               Service: ecs-tasks.amazonaws.com
             Action: sts:AssumeRole
       Policies:
-        - PolicyName: ecs-secrets-logs-access
+        - PolicyName: ecs-secrets-logs-access-ub
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
@@ -124,12 +162,20 @@ Resources:
                 Action:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
-                  - logs:CreateLogGroup
+                  - logs:DescribeLogStreams
+                Resource: !GetAtt DocumentPortalLogGroup.Arn
+              - Effect: Allow
+                Action:
+                  - logs:DescribeLogGroups
                 Resource: "*"
               - Effect: Allow
                 Action:
                   - secretsmanager:GetSecretValue
-                Resource: "*"
+                Resource:
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${GroqSecretName}*
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${HfSecretName}*
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${GoogleSecretName}*
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${LangchainSecretName}*
 
   ### Security Group
   ECSSecurityGroup:
@@ -142,12 +188,15 @@ Resources:
           FromPort: 8080
           ToPort: 8080
           CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: ecs-sg-ub
 
   ### ECS Task Definition
   ECSTaskDefinition:
     Type: AWS::ECS::TaskDefinition
     Properties:
-      Family: documentportaltd
+      Family: !Ref TaskFamily
       Cpu: "1024"
       Memory: "8192"
       NetworkMode: awsvpc
@@ -155,7 +204,7 @@ Resources:
         - FARGATE
       ExecutionRoleArn: !GetAtt ECSExecutionRole.Arn
       ContainerDefinitions:
-        - Name: document-portal-container
+        - Name: !Ref ContainerName
           Image: !Ref ImageUrl
           Essential: true
           PortMappings:
@@ -165,17 +214,17 @@ Resources:
               Value: DOCUMENT PORTAL
           Secrets:
             - Name: GROQ_API_KEY
-              ValueFrom: arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:GROQ_API_KEY
+              ValueFrom: !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${GroqSecretName}
             - Name: HF_TOKEN
-              ValueFrom: arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:HF_TOKEN
+              ValueFrom: !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${HfSecretName}
             - Name: GOOGLE_API_KEY
-              ValueFrom: arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:GOOGLE_API_KEY
+              ValueFrom: !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${GoogleSecretName}
             - Name: LANGCHAIN_API_KEY
-              ValueFrom: arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:LANGCHAIN_API_KEY
+              ValueFrom: !Sub arn:aws:secretsmanager:${AWS::Region}:${AccountId}:secret:${LangchainSecretName}
           LogConfiguration:
             LogDriver: awslogs
             Options:
-              awslogs-group: /ecs/documentportal
+              awslogs-group: !Ref DocumentPortalLogGroup
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: ecs
 
@@ -184,7 +233,7 @@ Resources:
     Type: AWS::ECS::Service
     DependsOn: AttachGateway
     Properties:
-      ServiceName: document-portal-service
+      ServiceName: !Ref ServiceName
       Cluster: !Ref ECSCluster
       LaunchType: FARGATE
       DesiredCount: 1
@@ -200,7 +249,14 @@ Resources:
 
 Outputs:
   ECSClusterName:
+    Description: Name of the ECS Cluster
     Value: !Ref ECSCluster
-
   TaskDefinitionArn:
+    Description: ARN of the Task Definition
     Value: !Ref ECSTaskDefinition
+  ServiceNameOut:
+    Description: ECS Service name
+    Value: !Ref ECSService
+  LogGroupName:
+    Description: CloudWatch Logs group
+    Value: !Ref DocumentPortalLogGroup
