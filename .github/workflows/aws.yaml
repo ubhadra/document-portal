@@ -81,21 +81,31 @@ jobs:
             --region "${{ env.AWS_REGION }}" \
             --query 'services[0].serviceName' --output text | grep -qx "${{ env.ECS_SERVICE }}"
 
-      # ✅ Ensure CloudWatch Logs group exists (prevents ResourceInitializationError)
+      # ✅ Robust: always create the log group before setting retention
       - name: Ensure CloudWatch log group exists
+        shell: bash
         run: |
-          aws logs describe-log-groups \
-            --log-group-name-prefix "/ecs/documentportaltd" \
-            --region "${{ env.AWS_REGION }}" \
-            --query 'logGroups[?logGroupName==`/ecs/documentportaltd`].logGroupName' \
-            --output text \
-            || aws logs create-log-group \
-                 --log-group-name "/ecs/documentportaltd" \
-                 --region "${{ env.AWS_REGION }}"
+          set -euo pipefail
+          LG="/ecs/documentportaltd"
+          REGION="${{ env.AWS_REGION }}"
+
+          EXIST=$(aws logs describe-log-groups \
+            --log-group-name-prefix "$LG" \
+            --region "$REGION" \
+            --query "logGroups[?logGroupName=='$LG'] | length(@)" \
+            --output text)
+
+          if [[ "$EXIST" == "0" || -z "$EXIST" || "$EXIST" == "None" ]]; then
+            echo "Creating CloudWatch Logs group: $LG"
+            aws logs create-log-group --log-group-name "$LG" --region "$REGION"
+          else
+            echo "Log group already exists: $LG"
+          fi
+
           aws logs put-retention-policy \
-            --log-group-name "/ecs/documentportaltd" \
+            --log-group-name "$LG" \
             --retention-in-days 14 \
-            --region "${{ env.AWS_REGION }}"
+            --region "$REGION"
 
       # Patch task-def to ensure the correct execution role
       - name: Patch task definition (executionRoleArn)
