@@ -20,11 +20,16 @@
         { "name": "PORT", "value": "8080" }
       ],
       "secrets": [
-        {
-          "name": "API_KEYS",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:API_KEYS"
-        }
-      ],
+  { "name": "GROQ_API_KEY",
+    "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:GROQ_API_KEY" },
+  { "name": "HF_TOKEN",
+    "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:HF_TOKEN" },
+  { "name": "GOOGLE_API_KEY",
+    "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:GOOGLE_API_KEY" },
+  { "name": "LANGCHAIN_API_KEY",
+    "valueFrom": "arn:aws:secretsmanager:us-east-1:<AWS_ACCOUNT_ID>:secret:LANGCHAIN_API_KEY" }
+]
+,
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
