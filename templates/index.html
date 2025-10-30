@@ -2,33 +2,55 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Document Portal</title>
+  <title>Document Portal • POC</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <!-- Google Fonts for classy look -->
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="/static/style.css" rel="stylesheet" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
-      <span class="logo">📚</span>
-      <h1>Document Portal</h1>
+      <!-- Minimal inline SVG logo -->
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+          <rect x="2" y="2" width="12" height="12" rx="3" fill="#7C9AFF"/>
+          <rect x="18" y="6" width="12" height="12" rx="3" fill="#3DD7B6"/>
+          <rect x="6" y="18" width="12" height="12" rx="3" fill="#B58CFF"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Document Portal</h1>
+        <div class="subline">Analyze • Compare • Chat (RAG)</div>
+      </div>
     </div>
-    <nav class="mode-switch">
-      <button class="tab-btn active" data-tab="analysis">Document Analysis</button>
-      <button class="tab-btn" data-tab="compare">Document Compare</button>
-      <button class="tab-btn" data-tab="chat">Doc Chat</button>
-    </nav>
+
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+      <span class="badge" title="Proof of Concept">POC • Proof of Concept</span>
+      <nav class="mode-switch">
+        <button class="tab-btn active" data-tab="analysis" aria-selected="true">Analysis</button>
+        <button class="tab-btn" data-tab="compare" aria-selected="false">Compare</button>
+        <button class="tab-btn" data-tab="chat" aria-selected="false">Doc Chat</button>
+      </nav>
+    </div>
   </header>
 
   <main class="container">
+    <!-- Hero intro -->
+    <section class="hero" style="margin-bottom:20px">
+      <div class="badge">✨ Sleek POC UI</div>
+      <h2>Your AI workspace for documents</h2>
+      <p>Upload files, get structured insights, compare versions, or chat with your content—all in one elegant interface.</p>
+    </section>
+
     <!-- ============== ANALYSIS ============== -->
-    <section id="tab-analysis" class="tab-panel active">
+    <section id="tab-analysis" class="tab-panel active" aria-labelledby="analysis">
       <div class="card">
         <h2>🔎 Analyze a Document</h2>
-        <p class="muted">Upload a PDF and get structured analysis.</p>
+        <p class="muted">Upload a PDF and get structured analysis (title, author, dates, tone, summary, etc.).</p>
+
         <form id="form-analyze" class="form-grid" onsubmit="return false;">
           <div class="field">
             <label for="an-file">Upload PDF</label>
@@ -36,9 +58,13 @@
             <small class="help">Only .pdf files</small>
           </div>
           <div class="actions">
-            <button id="btn-analyze" class="btn primary">Run Analysis</button>
+            <button id="btn-analyze" class="btn primary">
+              <span class="spinner" style="display:none" id="an-spin"></span>
+              <span>Run Analysis</span>
+            </button>
           </div>
         </form>
+
         <div id="an-result" class="result-block">
           <h3>Result</h3>
           <pre class="code" id="an-json">Waiting for analysis…</pre>
@@ -47,10 +73,11 @@
     </section>
 
     <!-- ============== COMPARE ============== -->
-    <section id="tab-compare" class="tab-panel">
+    <section id="tab-compare" class="tab-panel" aria-labelledby="compare">
       <div class="card">
         <h2>🆚 Compare Two Documents</h2>
         <p class="muted">Upload a reference PDF and an actual PDF to see page-wise differences.</p>
+
         <form id="form-compare" class="form-grid-2" onsubmit="return false;">
           <div class="field">
             <label for="cmp-ref">Reference PDF</label>
@@ -61,7 +88,10 @@
             <input id="cmp-act" type="file" accept=".pdf" required />
           </div>
           <div class="actions span-2">
-            <button id="btn-compare" class="btn primary">Compare</button>
+            <button id="btn-compare" class="btn primary">
+              <span class="spinner" style="display:none" id="cmp-spin"></span>
+              <span>Compare</span>
+            </button>
           </div>
         </form>
 
@@ -82,19 +112,19 @@
     </section>
 
     <!-- ============== CHAT ============== -->
-    <section id="tab-chat" class="tab-panel">
+    <section id="tab-chat" class="tab-panel" aria-labelledby="chat">
       <div class="card">
         <h2>💬 Chat with your Documents</h2>
-        <p class="muted">Upload PDF/DOCX/TXT; we’ll index to FAISS and enable RAG chat.</p>
+        <p class="muted">Upload PDF/DOCX/TXT; we’ll index to FAISS and enable precise RAG chat.</p>
 
         <form id="form-chat-index" class="form-grid" onsubmit="return false;">
-          <div class="field">
+          <div class="field" style="grid-column:1 / span 2">
             <label for="chat-files">Upload files</label>
             <input id="chat-files" type="file" multiple accept=".pdf,.docx,.txt" />
             <small class="help">You can select multiple files.</small>
           </div>
 
-          <div class="grid-3">
+          <div class="grid-3" style="grid-column:1 / span 2">
             <div class="field">
               <label for="chat-session">Session ID (optional)</label>
               <input id="chat-session" type="text" placeholder="Leave blank for auto session" />
@@ -109,7 +139,7 @@
             </div>
           </div>
 
-          <div class="grid-3">
+          <div class="grid-3" style="grid-column:1 / span 2">
             <div class="field">
               <label for="chat-k">Top-K</label>
               <input id="chat-k" type="number" value="5" min="1" max="20" />
@@ -123,8 +153,11 @@
             </div>
           </div>
 
-          <div class="actions">
-            <button id="btn-build" class="btn primary">Build / Update Index</button>
+          <div class="actions" style="grid-column:1 / span 2">
+            <button id="btn-build" class="btn primary">
+              <span class="spinner" style="display:none" id="idx-spin"></span>
+              <span>Build / Update Index</span>
+            </button>
           </div>
         </form>
 
@@ -136,7 +169,10 @@
             <input id="chat-q" type="text" placeholder="Ask a question about your documents…" />
           </div>
           <div class="actions">
-            <button id="btn-ask" class="btn">Send</button>
+            <button id="btn-ask" class="btn">
+              <span class="spinner" style="display:none" id="ask-spin"></span>
+              <span>Send</span>
+            </button>
           </div>
         </form>
 
@@ -150,37 +186,53 @@
     </section>
   </main>
 
-  <footer class="app-footer">
-    <div>© Document Portal • Demo UI</div>
-    <div class="tiny">Frontend only – hook to your FastAPI later.</div>
-  </footer>
+<footer class="app-footer">
+  <div>© Document Portal • <strong>POC</strong></div>
+  <div class="footer-credit tiny">
+    Developed by <strong>Upahar Bhadra</strong> • Frontend served by FastAPI
+  </div>
+</footer>
+
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Done.</div>
 
   <script>
-  // Base URL for API (same origin when opened via FastAPI)
   const API_BASE = "";
 
-  // Tab switching (unchanged)
+  // Tabs
   const tabs = document.querySelectorAll(".tab-btn");
   const panels = document.querySelectorAll(".tab-panel");
   tabs.forEach(btn => {
     btn.addEventListener("click", () => {
-      tabs.forEach(b => b.classList.remove("active"));
+      tabs.forEach(b => { b.classList.remove("active"); b.setAttribute("aria-selected","false"); });
       panels.forEach(p => p.classList.remove("active"));
       btn.classList.add("active");
+      btn.setAttribute("aria-selected","true");
       document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      window.scrollTo({top:0, behavior:"smooth"});
     });
   });
+
+  const toast = (msg="Done.") => {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(()=>el.classList.remove("show"), 1800);
+  };
 
   // ===== ANALYZE =====
   document.getElementById("btn-analyze").addEventListener("click", async () => {
     const file = document.getElementById("an-file").files[0];
     const out  = document.getElementById("an-json");
+    const spin = document.getElementById("an-spin");
     if (!file) { out.textContent = "Please upload a PDF."; return; }
 
     try {
       out.textContent = "Running analysis…";
+      spin.style.display = "inline-block";
       const fd = new FormData();
-      fd.append("file", file); // <-- must be 'file' to match FastAPI
+      fd.append("file", file);
 
       const res = await fetch(`${API_BASE}/analyze`, { method: "POST", body: fd });
       if (!res.ok) {
@@ -189,8 +241,11 @@
       }
       const json = await res.json();
       out.textContent = JSON.stringify(json, null, 2);
+      toast("Analysis complete");
     } catch (e) {
       out.textContent = "Error: " + (e.message || e);
+    } finally {
+      spin.style.display = "none";
     }
   });
 
@@ -199,6 +254,7 @@
     const ref   = document.getElementById("cmp-ref").files[0];
     const act   = document.getElementById("cmp-act").files[0];
     const tbody = document.querySelector("#cmp-table tbody");
+    const spin  = document.getElementById("cmp-spin");
 
     if (!ref || !act) {
       tbody.innerHTML = `<tr><td colspan="2" class="muted center">Upload both PDFs.</td></tr>`;
@@ -207,29 +263,33 @@
 
     try {
       tbody.innerHTML = `<tr><td colspan="2" class="center">Comparing…</td></tr>`;
+      spin.style.display = "inline-block";
 
       const fd = new FormData();
-      fd.append("reference", ref); // <-- must be 'reference'
-      fd.append("actual", act);    // <-- must be 'actual'
+      fd.append("reference", ref);
+      fd.append("actual", act);
 
       const res = await fetch(`${API_BASE}/compare`, { method: "POST", body: fd });
       if (!res.ok) {
         const err = await res.json().catch(()=>({detail:res.statusText}));
         throw new Error(err.detail || `HTTP ${res.status}`);
       }
-      const json = await res.json(); // { rows: [...] }
+      const json = await res.json();
       const rows = json.rows || [];
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="2" class="muted center">No differences found.</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = rows.map(r => {
+          const page = r.Page ?? r.page ?? "";
+          const chg  = r.Changes ?? r.changes ?? "";
+          return `<tr><td>${page}</td><td>${chg}</td></tr>`;
+        }).join("");
       }
-      tbody.innerHTML = rows.map(r => {
-        const page = r.Page ?? r.page ?? "";
-        const chg  = r.Changes ?? r.changes ?? "";
-        return `<tr><td>${page}</td><td>${chg}</td></tr>`;
-      }).join("");
+      toast("Compare complete");
     } catch (e) {
       tbody.innerHTML = `<tr><td colspan="2" class="muted center">Error: ${e.message || e}</td></tr>`;
+    } finally {
+      spin.style.display = "none";
     }
   });
 
@@ -244,14 +304,16 @@
     const chunk     = +document.getElementById("chat-chunk").value || 1000;
     const overlap   = +document.getElementById("chat-overlap").value || 200;
     const meta      = document.getElementById("chat-meta");
+    const spin      = document.getElementById("idx-spin");
 
     if (!files.length) { meta.textContent = "Please upload at least one file."; return; }
 
     try {
       meta.textContent = "Building index…";
+      spin.style.display = "inline-block";
 
       const fd = new FormData();
-      [...files].forEach(f => fd.append("files", f)); // <-- must be 'files'
+      [...files].forEach(f => fd.append("files", f));
       if (sessionId) fd.append("session_id", sessionId);
       fd.append("use_session_dirs", useSess ? "true" : "false");
       fd.append("chunk_size", String(chunk));
@@ -263,11 +325,14 @@
         const err = await res.json().catch(()=>({detail:res.statusText}));
         throw new Error(err.detail || `HTTP ${res.status}`);
       }
-      const json = await res.json(); // { session_id, k, use_session_dirs }
+      const json = await res.json();
       currentSession = json.session_id || sessionId || null;
       meta.textContent = `Indexed. session=${currentSession || "(none)"}, k=${json.k}`;
+      toast("Index built");
     } catch (e) {
       meta.textContent = "Indexing failed: " + (e.message || e);
+    } finally {
+      spin.style.display = "none";
     }
   });
 
@@ -276,6 +341,7 @@
     const ans      = document.getElementById("chat-answer");
     const useSess  = document.getElementById("chat-sessionized").checked;
     const k        = +document.getElementById("chat-k").value || 5;
+    const spin     = document.getElementById("ask-spin");
 
     if (!q) { ans.textContent = "Please enter a question."; return; }
     if (useSess && !currentSession) {
@@ -285,6 +351,7 @@
 
     try {
       ans.textContent = "Thinking…";
+      spin.style.display = "inline-block";
 
       const fd = new FormData();
       fd.append("question", q);
@@ -297,13 +364,18 @@
         const err = await res.json().catch(()=>({detail:res.statusText}));
         throw new Error(err.detail || `HTTP ${res.status}`);
       }
-      const json = await res.json(); // { answer, ... }
+      const json = await res.json();
       ans.textContent = json.answer || "No answer.";
+      toast("Answer ready");
     } catch (e) {
       ans.textContent = "Query failed: " + (e.message || e);
+    } finally {
+      spin.style.display = "none";
     }
   });
-</script>
-
+  </script>
 </body>
 </html>
+
+
+
