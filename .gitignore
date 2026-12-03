@@ -217,3 +217,8 @@ __pycache__
 logs/
 *.pyc
 test.py
+
+# Uploaded documents and vector indexes (created at runtime, never commit)
+data/
+faiss_index/
+*.pdf

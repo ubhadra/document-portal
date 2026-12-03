@@ -135,8 +135,8 @@ DOCUMENT_PORTAL/
 
 ```bash
 # 1️⃣ Clone the repository
-git clone https://github.com/UpaharBhadra/document_portal.git
-cd document_portal
+git clone https://github.com/ubhadra/document-portal.git
+cd document-portal
 
 # 2️⃣ Create and activate virtual environment
 python -m venv venv
@@ -204,7 +204,7 @@ The system is **AWS-ready** using ECS Fargate and ECR:
 
 ## 👨‍💻 Author
 
-**Developed by:** [Upahar Bhadra](https://www.linkedin.com/in/upahar-bhadra/)
+**Developed by:** [Upahar Bhaddra](https://www.linkedin.com/in/upahar-bhaddra-141b5586)
 **Role:** Senior Consultant | Data Scientist | AI & GenAI Developer
 
 ---
